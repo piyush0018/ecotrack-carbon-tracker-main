@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Tips to Reduce Carbon — EcoTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <div class="page-icon me-3">💡</div>
+  <div>
+    <h2 class="fw-bold mb-0"><span data-lang-key="tips.title">50+ Ways to Reduce Your Carbon Footprint</span></h2>
+    <p class="text-muted mb-0">Your highest emission area: <strong class="text-danger text-capitalize">{{ top_category }}</strong> — focus here first!</p>
+  </div>
+</div>
+
+<!-- Filter Buttons -->
+<div class="tips-filter-bar mb-4 d-flex flex-wrap gap-2">
+  <button class="btn btn-filter active" onclick="filterTips('all', this)"><span data-lang-key="tips.all">All Tips</span></button>
+  <button class="btn btn-filter" onclick="filterTips('transport', this)">🚗 Transport</button>
+  <button class="btn btn-filter" onclick="filterTips('food', this)">🍽️ Food</button>
+  <button class="btn btn-filter" onclick="filterTips('energy', this)">⚡ Energy</button>
+  <button class="btn btn-filter" onclick="filterTips('shopping', this)">🛍️ Shopping</button>
+  <button class="btn btn-filter" onclick="filterTips('water', this)">💧 Water</button>
+  <button class="btn btn-filter" onclick="filterTips('waste', this)">♻️ Waste</button>
+  <button class="btn btn-filter" onclick="filterTips('green_habits', this)">🌱 Green Habits</button>
+  <button class="btn btn-filter btn-filter-high" onclick="filterImpact('High', this)">🔴 <span data-lang-key="tips.highonly">High Impact Only</span></button>
+</div>
+
+{% set category_meta = {
+  'transport':   {'icon': '🚗', 'label': 'Transport',   'class': 'cat-transport'},
+  'food':        {'icon': '🍽️', 'label': 'Food & Diet', 'class': 'cat-food'},
+  'energy':      {'icon': '⚡', 'label': 'Energy',      'class': 'cat-energy'},
+  'shopping':    {'icon': '🛍️', 'label': 'Shopping',    'class': 'cat-shopping'},
+  'water':       {'icon': '💧', 'label': 'Water',       'class': 'cat-water'},
+  'waste':       {'icon': '♻️', 'label': 'Waste',       'class': 'cat-waste'},
+  'green_habits':{'icon': '🌱', 'label': 'Green Habits','class': 'cat-green'},
+} %}
+
+{% for category, tips_list in tips_db.items() %}
+{% set meta = category_meta[category] %}
+<div class="tip-section mb-5" data-category="{{ category }}">
+  <h4 class="category-title {{ meta.class }} {% if category == top_category %}highlighted-cat{% endif %}">
+    {{ meta.icon }} {{ meta.label }} Tips
+    {% if category == top_category %}<span class="top-badge">🔴 Your Top Area</span>{% endif %}
+    <span class="ms-2" style="font-size:0.75rem;font-weight:400;opacity:0.7">{{ tips_list|length }} tips</span>
+  </h4>
+  <div class="row g-3">
+    {% for tip in tips_list %}
+    <div class="col-md-6 col-lg-4 tip-item" data-impact="{{ tip.impact }}">
+      <div class="tip-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h6 class="fw-bold mb-0" style="font-size:0.9rem">{{ tip.title }}</h6>
+          <span class="impact-badge impact-{{ tip.impact|lower }} ms-2 flex-shrink-0">{{ tip.impact }}</span>
+        </div>
+        <p class="text-muted mb-0" style="font-size:0.82rem;line-height:1.5">{{ tip.desc }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+<div class="eco-note mt-2 p-4">
+  <h5 class="fw-bold">🇮🇳 India-Specific Context</h5>
+  <div class="row g-3 mt-1">
+    <div class="col-md-4"><strong>India's grid factor:</strong> 0.82 kg CO₂/kWh — one of the highest in Asia. Solar adoption reduces this dramatically.</div>
+    <div class="col-md-4"><strong>Diet impact:</strong> India already has the world's highest proportion of vegetarians (~38%). Celebrating this is important!</div>
+    <div class="col-md-4"><strong>Transport:</strong> Indian Railways is one of the world's greenest rail networks. Choosing train over flight is very powerful.</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterTips(category, btn) {
+  document.querySelectorAll('.tip-item').forEach(el => el.style.display = '');
+  document.querySelectorAll('.tip-section').forEach(el => el.style.display = '');
+  document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (category !== 'all') {
+    document.querySelectorAll('.tip-section').forEach(el => {
+      el.style.display = el.dataset.category === category ? '' : 'none';
+    });
+  }
+}
+function filterImpact(impact, btn) {
+  document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tip-section').forEach(el => el.style.display = '');
+  document.querySelectorAll('.tip-item').forEach(el => {
+    el.style.display = el.dataset.impact === impact ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% block title %}AI Advisor — GreenSaathi{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+  <div class="page-icon me-3">🤖</div>
+  <div>
+    <h2 class="fw-bold mb-0">AI Smart Advisor</h2>
+    <p class="text-muted mb-0">तुमच्या actual data वरून personalized carbon reduction plan</p>
+  </div>
+</div>
+
+<!-- ECOSCORE ROW -->
+<div class="ecoscore-banner mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-auto">
+      <div class="ecoscore-circle" style="border-color:{{ eco_color }}">
+        <div class="ecoscore-num" style="color:{{ eco_color }}">{{ ecoscore }}</div>
+        <div class="ecoscore-out">/100</div>
+      </div>
+    </div>
+    <div class="col">
+      <h5 class="fw-bold mb-1" style="color:{{ eco_color }}">{{ eco_label }}</h5>
+      <div class="progress" style="height:8px;border-radius:4px;max-width:300px">
+        <div class="progress-bar" style="width:{{ ecoscore }}%;background:{{ eco_color }};border-radius:4px"></div>
+      </div>
+      <div class="text-muted mt-1" style="font-size:0.78rem">{{ context.days }} दिवसांचा data analyzed</div>
+    </div>
+    <div class="col-md-auto">
+      <a href="{{ url_for('daily_action') }}" class="btn btn-eco-primary btn-sm me-2">🎯 Today's Action</a>
+      <a href="{{ url_for('global_impact') }}" class="btn btn-sm" style="border:1.5px solid var(--green-mid);border-radius:10px;color:var(--green-main);font-weight:600">🌍 Global Impact</a>
+    </div>
+  </div>
+</div>
+
+{% if context.days == 0 %}
+<!-- NO DATA STATE -->
+<div class="eco-note p-5 text-center">
+  <div style="font-size:4rem;margin-bottom:1rem">🌱</div>
+  <h4 class="fw-bold" style="color:var(--green-dark)">AI Advisor साठी data नाही!</h4>
+  <p class="text-muted mb-4">कमीत कमी 3 दिवस log केल्यानंतर personalized insights मिळतील.</p>
+  <a href="{{ url_for('calculate') }}" class="btn btn-eco-primary btn-lg px-5">🌿 Log Today's Activity</a>
+</div>
+
+{% else %}
+<!-- MAIN ANALYSIS -->
+<div class="row g-4 mb-4">
+
+  <!-- Summary Stats -->
+  <div class="col-md-4">
+    <div class="chart-card h-100">
+      <h5 class="chart-title">📊 Your Analysis</h5>
+      <div class="text-center py-2">
+        <div style="font-family:'DM Serif Display',serif;font-size:3rem;line-height:1;color:{% if context.avg < 5 %}var(--green-main){% elif context.avg < 10 %}var(--amber){% else %}#e8604a{% endif %}">
+          {{ context.avg }}
+        </div>
+        <div style="font-size:0.75rem;color:var(--ink-soft);font-weight:700;text-transform:uppercase;letter-spacing:.06em">kg CO₂ daily average</div>
+        <div class="mt-3 d-flex justify-content-center gap-4">
+          <div class="text-center">
+            <div style="font-size:1.3rem;font-weight:800;color:var(--green-main)">{{ context.days }}</div>
+            <div style="font-size:0.7rem;color:var(--ink-soft)">Days tracked</div>
+          </div>
+          <div class="text-center">
+            <div style="font-size:1.3rem;font-weight:800;color:{% if context.trend=='improving' %}var(--green-main){% else %}#e8604a{% endif %}">
+              {% if context.trend=='improving' %}↓{{ context.trend_pct }}%{% elif context.trend=='worsening' %}↑{{ context.trend_pct }}%{% else %}—{% endif %}
+            </div>
+            <div style="font-size:0.7rem;color:var(--ink-soft)">Trend</div>
+          </div>
+        </div>
+      </div>
+
+      {% if week_labels != '[]' %}
+      <canvas id="weekChart" height="100" style="margin-top:1rem"></canvas>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Breakdown bars -->
+  <div class="col-md-4">
+    <div class="chart-card h-100">
+      <h5 class="chart-title">🍕 Emission Sources</h5>
+      {% set total = context.breakdown.transport + context.breakdown.food + context.breakdown.energy + context.breakdown.shopping %}
+      {% for cat, val in context.breakdown.items() %}
+      {% set pct = (val / total * 100)|int if total > 0 else 0 %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between mb-1">
+          <span style="font-size:0.83rem;font-weight:700">
+            {% if cat=='transport' %}🚗{% elif cat=='food' %}🍽️{% elif cat=='energy' %}⚡{% else %}🛍️{% endif %}
+            {{ cat|title }}
+            {% if cat == context.top1 %}<span class="badge ms-1" style="background:var(--amber-light);color:#7a4e0a;font-size:0.65rem;border-radius:20px;padding:2px 7px">TOP</span>{% endif %}
+          </span>
+          <span style="font-size:0.83rem;font-weight:700">{{ val }} kg</span>
+        </div>
+        <div class="progress" style="height:8px;border-radius:4px">
+          <div class="progress-bar" style="width:{{ pct }}%;border-radius:4px;background:{% if cat=='transport' %}#3a86c8{% elif cat=='food' %}#2d8a56{% elif cat=='energy' %}#e8a020{% else %}#e8604a{% endif %}"></div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="eco-note p-3 mt-2" style="font-size:0.82rem">
+        <strong>Focus area:</strong> तुमचा
+        <span class="fw-bold text-capitalize" style="color:var(--green-main)">{{ context.top1 }}</span>
+        emissions सर्वात जास्त आहे. खाली {{ context.top1 }} साठी specific action plan आहे.
+      </div>
+    </div>
+  </div>
+
+  <!-- Benchmark comparison -->
+  <div class="col-md-4">
+    <div class="chart-card h-100">
+      <h5 class="chart-title">🌏 World Comparison</h5>
+      {% for b in benchmarks_list %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between mb-1">
+          <span style="font-size:0.82rem">{{ b.label }}</span>
+          <span class="badge" style="font-size:0.7rem;border-radius:20px;background:{% if b.below %}var(--green-pale){% else %}#fde8e6{% endif %};color:{% if b.below %}var(--green-dark){% else %}#7a2018{% endif %}">
+            {% if b.below %}✅ Below{% else %}⚠️ Above{% endif %}
+          </span>
+        </div>
+        <div class="progress" style="height:6px;border-radius:3px">
+          <div class="progress-bar" style="width:{{ [b.pct, 100]|min }}%;border-radius:3px;background:{% if b.below %}var(--green-mid){% else %}#e8604a{% endif %}"></div>
+        </div>
+        <div style="font-size:0.7rem;color:var(--ink-soft);margin-top:2px">Target: {{ b.val }} kg/day | You: {{ context.avg }} kg</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Personalised Tips -->
+{% if smart_tips %}
+<div class="chart-card mb-4">
+  <h5 class="chart-title">🎯 Your Personalized Action Plan</h5>
+  <div class="row g-3">
+    {% for item in smart_tips %}
+    <div class="col-md-4">
+      <div class="advisor-tip-card h-100">
+        <div class="advisor-tip-cat">
+          {% if item.category=='transport' %}🚗{% elif item.category=='food' %}🍽️{% elif item.category=='energy' %}⚡{% else %}🛍️{% endif %}
+          {{ item.category|title }} Priority
+        </div>
+        <p class="mb-0" style="font-size:0.87rem;line-height:1.6;color:var(--ink-mid)">{{ item.tip }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Weekly Action Checklist -->
+<div class="chart-card mb-4">
+  <h5 class="chart-title">✅ This Week — Action Checklist for {{ context.top1|title }}</h5>
+  <div class="row g-2">
+    {% for day, action in checklist %}
+    <div class="col-12 col-md-6">
+      <div class="checklist-row p-2 d-flex align-items-center gap-3">
+        <span class="checklist-day">{{ day }}</span>
+        <span style="font-size:0.86rem;color:var(--ink-mid)">{{ action }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="mt-3 text-center">
+    <a href="{{ url_for('daily_action') }}" class="btn btn-eco-primary px-5">
+      🎯 See All Daily Actions
+    </a>
+  </div>
+</div>
+
+<!-- Trend message -->
+{% if context.trend == 'improving' %}
+<div class="eco-note p-4">
+  <h5 class="fw-bold" style="color:var(--green-dark)">📉 Great Progress! तुमचा carbon {{ context.trend_pct }}% कमी होत आहे.</h5>
+  <p class="mb-0 text-muted">पुढच्या 7 दिवसांत हाच momentum ठेवा. What-If Simulator मध्ये पहा आणखी किती save करता येईल.</p>
+</div>
+{% elif context.trend == 'worsening' %}
+<div class="p-4 rounded-3" style="background:#fdf0ee;border:1px solid #f5d0c8">
+  <h5 class="fw-bold" style="color:#7a2018">📈 Attention! तुमचा carbon {{ context.trend_pct }}% वाढत आहे.</h5>
+  <p class="mb-0" style="color:#a83228">{{ context.top1 }} मध्ये immediate changes करा. Daily Action page वर आजचाच action घ्या.</p>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if context.days > 0 and week_labels != '[]' %}
+<script>
+const wL = {{ week_labels|safe }};
+const wD = {{ week_data|safe }};
+if (wL.length > 0) {
+  new Chart(document.getElementById('weekChart'), {
+    type: 'line',
+    data: {
+      labels: wL,
+      datasets: [{
+        data: wD,
+        borderColor: '{{ eco_color }}',
+        backgroundColor: '{{ eco_color }}20',
+        tension: 0.4, fill: true, pointRadius: 3,
+        pointBackgroundColor: '{{ eco_color }}'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true }, x: { ticks: { maxTicksLimit: 5 } } }
+    }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}
